@@ -7,8 +7,8 @@
 #include "core/ui_phase.h"
 #include "cursor-shape-v1-client-protocol.h"
 #include "i18n/i18n.h"
+#include "render/codecs/thumbnail_service.h"
 #include "render/core/renderer.h"
-#include "render/core/thumbnail_service.h"
 #include "render/scene/input_area.h"
 #include "shell/dialogs/color_picker_dialog.h"
 #include "shell/dialogs/search_picker_popup.h"
@@ -42,11 +42,13 @@
 namespace {
 
   bool isDescendantOf(const Node* node, const Node* ancestor) {
-    if (node == nullptr || ancestor == nullptr)
+    if (node == nullptr || ancestor == nullptr) {
       return false;
+    }
     for (const Node* p = node->parent(); p != nullptr; p = p->parent()) {
-      if (p == ancestor)
+      if (p == ancestor) {
         return true;
+      }
     }
     return false;
   }

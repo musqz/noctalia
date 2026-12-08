@@ -114,7 +114,7 @@ struct BarMonitorOverride {
   std::optional<bool> autoHideReserveSpace;
   std::optional<bool> showOnWorkspaceSwitch;
   std::optional<bool> reserveSpace;
-  std::optional<std::string> layer; // top | overlay
+  std::optional<std::string> layer; // top | overlay | auto
   std::optional<std::int32_t> thickness;
   std::optional<float> backgroundOpacity;
   std::optional<bool> compositorBlur;
@@ -190,7 +190,7 @@ struct BarConfig {
 
   constexpr bool isAutoHideEnabled() const noexcept { return autoHide || smartAutoHide; }
   bool reserveSpace = true;  // reserve compositor exclusive zone; applies with or without auto_hide
-  std::string layer = "top"; // top | overlay; attached panels use the same layer
+  std::string layer = "top"; // top | overlay | auto; auto promotes while an attached panel is open
   std::int32_t thickness = Style::barThicknessDefault;
   float backgroundOpacity = 1.0F;
   bool compositorBlur = true;
@@ -468,14 +468,10 @@ struct WidgetConfig {
 
   const WidgetSettingValue* findSetting(const std::string& key) const;
   std::string getString(const std::string& key, const std::string& fallback = {}) const;
-  std::vector<std::string> getStringList(const std::string& key, const std::vector<std::string>& fallback = {}) const;
-  std::int64_t getInt(const std::string& key, std::int64_t fallback = 0) const;
   double getDouble(const std::string& key, double fallback = 0.0) const;
   bool getBool(const std::string& key, bool fallback = false) const;
   ColorSpec getColorSpec(const std::string& key, const ColorSpec& fallback, std::string_view context = {}) const;
   std::optional<ColorSpec> getOptionalColorSpec(const std::string& key, std::string_view context = {}) const;
-  std::unordered_map<std::string, std::string>
-  getStringMap(const std::string& key, const std::unordered_map<std::string, std::string>& fallback = {}) const;
   bool hasSetting(const std::string& key) const;
 
   bool operator==(const WidgetConfig&) const = default;
@@ -1282,9 +1278,6 @@ struct ShellConfig {
     bool showCursor = false;
     bool annotate = false;
     bool skipAnnotateOnCopySave = false;
-    bool closeOnCopy = true;
-    bool closeOnSave = true;
-    bool copyOnClose = false;
     bool pipeToCommand = false;
     std::string pipeCommand;
     std::string directory;       // empty = XDG Pictures directory
@@ -1343,8 +1336,8 @@ struct ShellConfig {
   bool popupShadows = true;
   bool cardBorders = true;
   bool showCloseButtons = true;
-  std::string fontFamily = "sans-serif";
-  std::string lang; // empty = auto-detect from $LC_ALL/$LC_MESSAGES/$LANG
+  std::string fontFamily; // empty = system font (gtk-font-name), else fontconfig sans-serif
+  std::string lang;       // empty = auto-detect from $LC_ALL/$LC_MESSAGES/$LANG
   std::string timeFormat = "{:%H:%M}";
   std::string dateFormat = "%A, %x";
   bool offlineMode = false;
@@ -1731,7 +1724,6 @@ struct HooksConfig {
   bool operator==(const HooksConfig&) const = default;
 };
 
-std::optional<HookKind> hookKindFromKey(std::string_view key);
 std::string_view hookKindKey(HookKind kind);
 
 enum class PaletteSource : std::uint8_t {
@@ -1847,6 +1839,7 @@ struct ThemeConfig {
     std::optional<TemplateInputPathModesConfig> inputPathModes;
     std::vector<std::string> outputPaths;
     std::string outputPathDynamic;
+    std::string requiresPath;
     std::string compareTo;
     std::vector<TemplateCompareColorConfig> colorsToCompare;
     std::string preHook;
@@ -1996,6 +1989,7 @@ bool isValidPluginSourceName(std::string_view name);
 
 struct AccessibilityConfig {
   float uiScale = 1.0F;
+  float fontScale = 1.0F; // multiplies all shell text, on top of ui_scale and bar font_scale
   bool highContrast = false;
   bool operator==(const AccessibilityConfig&) const = default;
 };

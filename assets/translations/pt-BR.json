@@ -20,6 +20,7 @@
     "polkit": {
       "authenticate": "Autenticar",
       "authenticating": "Autenticando...",
+      "authentication-failed": "Falha na autenticação",
       "default-message": "Autenticação necessária",
       "invalid-password": "Senha inválida",
       "password-placeholder": "Senha",
@@ -97,10 +98,16 @@
       "zoom-out": "Afastar (Ctrl+-)",
       "zoom-reset": "Enquadrar na visão (Ctrl+0)"
     },
+    "color-picker": {
+      "copied": "Cor copiada",
+      "copy-failed": "Cor não pôde ser copiada",
+      "hint": "Click, {pick} or Space to copy · Scroll to zoom · {move} move one pixel (Shift: 10) · {cancel} to cancel"
+    },
     "screenshot": {
       "annotate-export-failed": "Falha ao construir a imagem anotada",
       "choose-display": "Escolha o monitor",
       "confirm-region": "{copy} para copiar · {save} para salvar · Enter ou Espaço para padrões · {cancel} para cancelar · Arraste para reselecionar",
+      "confirm-region-space": "{copy} para copiar · {save} para salvar · Enter para padrões · {cancel} para cancelar · Arraste pare selecionar novamente · Segure Barra de Espaço para mover",
       "fullscreen": "Tela cheia",
       "overlay-alloc-failed": "Não foi possível mostrar a camada de captura de tela (GPU sem memória disponível?",
       "region": "Selecione a área"
@@ -415,6 +422,7 @@
       "password-prompt": "Digitar a senha",
       "password-prompt-for": "Digite a senha para {ssid}",
       "phase2-auth": "Autenticação interna",
+      "priority": "Prioridade",
       "saved": "Salvo",
       "unavailable-detail": "Instale e ative o NetworkManager, wpa_supplicant ou iwd para gerenciar redes a partir daqui.",
       "unavailable-title": "Serviço de rede indisponível",
@@ -843,7 +851,8 @@
         "objects": "Objetos",
         "people": "Pessoas",
         "symbols": "Símbolos",
-        "travel": "Viagem"
+        "travel": "Viagem",
+        "unicode": "Unicode"
       },
       "recently-used": "Usado Recentemente"
     },
@@ -934,7 +943,8 @@
   "notifications": {
     "actions": {
       "fallback": "Ação",
-      "open": "Abrir"
+      "open": "Abrir",
+      "show-in-folder": "Mostrar na pasta"
     },
     "inline-reply": {
       "button": "Responder",
@@ -1181,7 +1191,9 @@
         "unset-placeholder": "Clique para vincular…"
       },
       "list": {
-        "add-entry-placeholder": "Adicionar entrada..."
+        "add-entry": "Adicionar entrada",
+        "add-entry-placeholder": "Adicionar entrada...",
+        "drag": "Reordenar"
       },
       "path-browse": {
         "file-title": "Escolher arquivo",
@@ -1638,12 +1650,14 @@
         "window-switcher": "Alternador de Janela"
       },
       "layer": {
+        "auto": "Auto",
         "follow": "Seguir",
         "overlay": "Overlay",
         "top": "Topo"
       },
       "lockscreen": {
         "transition": {
+          "crt": "CRT",
           "diamond": "Diamante",
           "disc": "Disco",
           "fade": "Esvanescer",
@@ -1699,6 +1713,7 @@
           "ctrl": "Ctrl",
           "none": "Nenhuma",
           "shift": "Shift",
+          "space": "Espaço",
           "super": "Super"
         }
       },
@@ -1744,6 +1759,7 @@
         "window-switcher-style": {
           "carousel": "Carrossel ",
           "compact": "Compacto",
+          "grid": "Grade",
           "icons": "Somente Ícones"
         }
       },
@@ -1784,6 +1800,7 @@
           "random": "Aleatória"
         },
         "transition": {
+          "crt": "CRT",
           "diamond": "Diamante",
           "disc": "Disco",
           "fade": "Desvanecer",
@@ -1988,6 +2005,10 @@
         "font-family": {
           "description": "Família da fonte para a interface do shell",
           "label": "Família da Fonte"
+        },
+        "font-scale": {
+          "description": "Fazer todo texto do Shell maior ou menor sem mudar ícones ou espaçamento",
+          "label": "Escala de Fonte"
         },
         "global-shadow-alpha": {
           "description": "Opacidade da sombra da superfície global"
@@ -2196,7 +2217,7 @@
           "label": "Destaque ao Passar o Mouse"
         },
         "layer": {
-          "description": "Use Overlay para mostrar a barra  acima de apps em tela cheia; painéis acoplados acompanham a barra",
+          "description": "Topo fica abaixo de apps em tela cheia, Overlay fica sobre todos e Auto move para cima somente enquanto um paineal anexo está aberto",
           "label": "Camada Wayland"
         },
         "opposite-edge-margin": {
@@ -3252,6 +3273,18 @@
           "description": "Tocar um som quando o carregador conectar ou desconectar",
           "label": "Sons de Energia"
         },
+        "scheduled-brightness": {
+          "description": "Ativar agenda de mudanças automáticas de brilho baseadas no nascer ou pôr do Sol",
+          "label": "Brilho Agendado"
+        },
+        "scheduled-day-brightness": {
+          "description": "Nível de brilho durante o dia",
+          "label": "Brilho Diurno"
+        },
+        "scheduled-night-brightness": {
+          "description": "Nível de brilho durante a noite",
+          "label": "Brilho Noturno"
+        },
         "screenshot-sounds": {
           "description": "Tocar um som ao fazer uma captura",
           "label": "Sons de Captura de Tela"
@@ -3674,21 +3707,9 @@
           "description": "Anexar um sufixo de modo de captura como -region, -annotated, -window ou -desktop a nomes de arquivos salvos",
           "label": "Modo Anexar Sufixo "
         },
-        "screenshot-close-on-copy": {
-          "description": "Fechar depois de uma cópia bem sucedida do editor, incluindo quando for aberto diretamente",
-          "label": "Fechar Editor Depois da Cópia"
-        },
-        "screenshot-close-on-save": {
-          "description": "Fechar depois de salvar com sucesso à partir do editor, incluindo quando aberto diretamente",
-          "label": "Fecha Editor Depois de Salvar"
-        },
         "screenshot-confirm-region": {
           "description": "Depois de desenhar uma região, manter o overlay aberto até confirmar com Enter ou Espaço",
           "label": "Confirmar Região"
-        },
-        "screenshot-copy-on-close": {
-          "description": "Copiar a imagem anotada para a área de transferência ao fechar o editor com a tecla de cancelar ou o botão de fechar",
-          "label": "Copiar ao Fechar"
         },
         "screenshot-copy-to-clipboard": {
           "description": "Coloca o PNG capturado na seleção da área de transferência",
@@ -3736,7 +3757,7 @@
           "label": "Opacidade do Escurecimento da Região"
         },
         "screenshot-region-modifier": {
-          "description": "Modificador para mover ou redimensionar uma região selecionada: arraste com o botão esquerdo para mover, arraste com o botão direito para redimensionar a partir dos terços externos (os cantos redimensionam em ambos os eixos). Nenhuma opção (padrão) mantém o comportamento padrão de arrastar para ajustar",
+          "description": "Modificador para mover ou redimensionar uma região selecionada: arraste com o botão esquerdo para mover, arraste com o botão direito utilizando as bordas ou da área selecionada, que redimensionam em todas as direções. Com Barra de Espaço, somente Enter confirma a região",
           "label": "Modificador de Movimento/Redimensionamento"
         },
         "screenshot-remember-last-region": {
@@ -3825,7 +3846,7 @@
           "label": "Mostrar Contagem de Janelas"
         },
         "window-switcher-style": {
-          "description": "Escolher o carrossel de previsão: faixa de previsão compacta ou grade de somente ícones",
+          "description": "Escolher o carrossel de previsão, faixa de previsão compacta, grade de previsão ou grade de somente ícones",
           "label": "Estilo do Alternador"
         }
       },
@@ -4094,6 +4115,10 @@
             "description": "Imprimir o texto mais recente da Área de Transferência (vazio quando a seleção não contém texto)",
             "label": "Imprimir texto da Área de Transferência "
           },
+          "color-pick": {
+            "description": "Selecionar uma cor da tela e copiar seu valor hex",
+            "label": "Selecionar cor"
+          },
           "color-scheme-get": {
             "description": "Imprimir esquema de cores ativo: <fonte> <nome> (fonte é interna, papel de parede, comunidade ou personalizada)",
             "label": "Obter esquema de cores"
@@ -4245,6 +4270,14 @@
           "nightlight-force-toggle": {
             "description": "Alternar modo Luz Noturna forçado",
             "label": "Alternar Luz Noturna forçada"
+          },
+          "nightlight-temperature-clear": {
+            "description": "Restaurar Luz Noturna para sua temperatura agendada forçada",
+            "label": "Limpar temperatura de Luz Noturna"
+          },
+          "nightlight-temperature-set": {
+            "description": "Sobrescrever a temperatura da Luz Noturna (1000-10000 K)",
+            "label": "Definir temperatura da Luz Noturna"
           },
           "nightlight-toggle": {
             "description": "Alternar agendamento de Luz Noturna",
@@ -4656,6 +4689,10 @@
           "description": "Mude o preenchimento de espaço de trabalho e cores de rótulos quando o ponteiro pairar sobre",
           "label": "Mudar Cor ao Passar o Mouse"
         },
+        "circular-album-art": {
+          "description": "Desenhar a arte de álbum como um círculo comples ao invés de usar o raio da cápsula da barra",
+          "label": "Arte de Álbum Circular"
+        },
         "color": {
           "description": "Cor do ícone e rótulo deste widget; cores hexadecimais fixas também são suportadas",
           "label": "Cor"
@@ -4812,6 +4849,10 @@
           "description": "Oculta ícones de privacidade inativos e oculta o widget quando nada estiver ativo",
           "label": "Ocultar Inativo"
         },
+        "hide-label-when-muted": {
+          "description": "Ocultar a porcetagem do volume enquanto o dispositivo está mutado, deixando somente o ícone de Mudo",
+          "label": "Ocultar Rótulo Enquanto Mutado"
+        },
         "hide-passive": {
           "description": "Ocultar itens da bandeja cujo status do StatusNotifierItem seja \"Passive\"",
           "label": "Ocultar Itens Passivos"
@@ -4911,7 +4952,7 @@
           "label": "Interativo"
         },
         "interface": {
-          "description": "Interface de rede para monitorar; deixe vazio para usar o total agregado de todas interfaces",
+          "description": "Interface de rede para monitorar; deixe vazio para usar o total agregado de todas interfaces físicas",
           "label": "Interface"
         },
         "item-spacing": {
@@ -5264,6 +5305,7 @@
         "caffeine": "Cafeína",
         "clipboard": "Área de Transferência",
         "clock": "Relógio",
+        "color-picker": "Seletor de Cor",
         "control-center": "Central de Controle",
         "custom-button": "Botão Personalizado",
         "keyboard-layout": "Layout do Teclado",

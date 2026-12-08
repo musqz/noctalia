@@ -248,9 +248,6 @@ namespace noctalia::config::schema {
           field(&ShellConfig::ScreenshotConfig::showCursor, "show_cursor"),
           field(&ShellConfig::ScreenshotConfig::annotate, "annotate"),
           field(&ShellConfig::ScreenshotConfig::skipAnnotateOnCopySave, "skip_annotate_on_copy_save"),
-          field(&ShellConfig::ScreenshotConfig::closeOnCopy, "close_on_copy"),
-          field(&ShellConfig::ScreenshotConfig::closeOnSave, "close_on_save"),
-          field(&ShellConfig::ScreenshotConfig::copyOnClose, "copy_on_close"),
           field(&ShellConfig::ScreenshotConfig::pipeToCommand, "pipe_to_command"),
           field(&ShellConfig::ScreenshotConfig::pipeCommand, "pipe_command"),
           field(&ShellConfig::ScreenshotConfig::directory, "directory"),
@@ -421,20 +418,21 @@ namespace noctalia::config::schema {
         field(&ShellConfig::popupShadows, "popup_shadows"),
         field(&ShellConfig::cardBorders, "card_borders"),
         field(&ShellConfig::showCloseButtons, "show_close_buttons"),
-        // font_family is trimmed; empty falls back to sans-serif.
+        // font_family is trimmed; empty follows the system font (text::resolveFontFamily).
         custom<ShellConfig>(
             "font_family",
             [](const toml::table& tbl, ShellConfig& out, std::string_view parentPath, Diagnostics& diag) {
               if (auto v = tbl["font_family"].value<std::string>()) {
                 out.fontFamily = StringUtils::trim(*v);
-                if (out.fontFamily.empty()) {
-                  out.fontFamily = "sans-serif";
-                }
               } else {
                 warnWrongType(tbl, "font_family", parentPath, diag, "a string");
               }
             },
-            [](toml::table& tbl, const ShellConfig& in) { tbl.insert_or_assign("font_family", in.fontFamily); }
+            [](toml::table& tbl, const ShellConfig& in) {
+              if (!in.fontFamily.empty()) {
+                tbl.insert_or_assign("font_family", in.fontFamily);
+              }
+            }
         ),
         stringIfNonEmptyField(&ShellConfig::lang, "lang"),
         field(&ShellConfig::timeFormat, "time_format"),
@@ -493,6 +491,7 @@ namespace noctalia::config::schema {
   const Schema<AccessibilityConfig>& accessibilitySchema() {
     static const Schema<AccessibilityConfig> s = {
         field(&AccessibilityConfig::uiScale, "ui_scale", kScaleRange),
+        field(&AccessibilityConfig::fontScale, "font_scale", kScaleRange),
         field(&AccessibilityConfig::highContrast, "high_contrast"),
     };
     return s;

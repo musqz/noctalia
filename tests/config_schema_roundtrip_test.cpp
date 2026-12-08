@@ -6,8 +6,8 @@
 //   - read inverse: readInto(writeTable(x)) == x for every section: the schema's
 //                    read and write are mutual inverses (catches a field whose read
 //                    key != write key, or a lossy codec).
-//   - bar golden: config_export::serialize(probe)["bar"] stays byte-identical to a captured
-//                    reference (locks the resolve-and-flatten monitor-override emit).
+//   - bar golden: config_export::serialize(probe)["bar"] matches a captured table
+//                    (locks the resolve-and-flatten monitor-override emit).
 //   - clamp goldens: pin parse-time range behavior.
 
 #include "config/config_export.h"
@@ -181,7 +181,7 @@ location = "https://example.invalid/bad"
     bar.autoHideReserveSpace = false;
     bar.showOnWorkspaceSwitch = true;
     bar.reserveSpace = false;
-    bar.layer = "overlay";
+    bar.layer = "auto";
     bar.thickness = 44;
     bar.backgroundOpacity = 0.85F;
     bar.compositorBlur = false;
@@ -259,7 +259,7 @@ location = "https://example.invalid/bad"
     ovr.autoHideReserveSpace = false;
     ovr.showOnWorkspaceSwitch = true;
     ovr.reserveSpace = true;
-    ovr.layer = "top";
+    ovr.layer = "auto";
     ovr.thickness = 50;
     ovr.backgroundOpacity = 0.7F;
     ovr.compositorBlur = true;
@@ -565,8 +565,6 @@ location = "https://example.invalid/bad"
     c.shell.screenshot.directory = "/shots";
     c.shell.screenshot.pipeToCommand = true;
     c.shell.screenshot.skipAnnotateOnCopySave = true;
-    c.shell.screenshot.closeOnSave = false; // non-default (default is true) so the round-trip exercises it
-    c.shell.screenshot.copyOnClose = true;
     c.shell.screenshot.appendModeSuffix = false; // non-default (default is true) so the round-trip exercises it
     c.shell.screenshot.regionModifier = ScreenshotRegionModifier::Space;
     c.shell.screenshot.regionBorderWidth = 4.0F;
@@ -610,6 +608,7 @@ location = "https://example.invalid/bad"
             ThemeConfig::TemplateInputPathModesConfig{"/d.png", "/l.png"},
             {"/out1", "/out2"},
             "/dyn",
+            "/required",
             "compareX",
             {{"c1", "#aabbcc"}},
             "pre",
@@ -1073,9 +1072,8 @@ blend = false
 int main() {
   checkIdleActionResolution();
   // Captured from the pre-refactor config_export::serialize for the fully-specified probe
-  // bar. Pins byte-identical bar serialization across the schema migration: the
-  // resolve-and-flatten monitor write and the conditional/optional fields must
-  // emit exactly these bytes.
+  // bar. Pins the resolve-and-flatten monitor write and conditional/optional
+  // fields, while allowing the installed TOML library to choose float spelling.
   const char* const kBarGolden =
       R"(order = [ "default" ]
 
@@ -1107,7 +1105,7 @@ font_scale = 1.5
 font_weight = 600
 hover_highlight = false
 icon_color = "#0C0B0A"
-layer = "overlay"
+layer = "auto"
 margin_edge = 5
 margin_ends = 100
 margin_opposite_edge = 12
@@ -1173,7 +1171,7 @@ widget_spacing = 8
     font_weight = 600
     hover_highlight = true
     icon_color = "#E3E2E1"
-    layer = "top"
+    layer = "auto"
     margin_edge = 9
     margin_ends = "7%"
     margin_opposite_edge = 4
@@ -1256,10 +1254,11 @@ widget_spacing = 8
   // schemas (reconstructing the bar exactly as config_service does).
   {
     const std::string fresh = formatToml(*serialized["bar"].as_table());
-    if (fresh != kBarGolden) {
-      std::println(stderr, "bar: drifted from golden\n--- golden ---\n{}\n--- fresh ---\n{}", kBarGolden, fresh);
+    const std::string golden = formatToml(toml::parse(kBarGolden));
+    if (fresh != golden) {
+      std::println(stderr, "bar: drifted from golden\n--- golden ---\n{}\n--- fresh ---\n{}", golden, fresh);
     }
-    TEST_CHECK(fresh == kBarGolden);
+    TEST_CHECK(fresh == golden);
   }
   {
     const auto* barTbl = serialized["bar"]["default"].as_table();

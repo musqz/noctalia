@@ -70,7 +70,7 @@ The repo also includes `lefthook.yml`. Run `lefthook install` to install the pre
 Code must pass clang-tidy with warnings treated as errors. `just lint` checks the whole tree; while iterating, lint only the `.cpp` files you touched:
 
 ```sh
-clang-tidy -p build-debug --warnings-as-errors='*' <touched .cpp files...>
+just lint <touched .cpp files...>
 ```
 
 Headers are linted through the `.cpp` files that include them. Fix every finding before opening a pull request.
@@ -117,6 +117,10 @@ Applications with their own asset layout call `paths::setAssetRoots({.applicatio
 
 Without explicit roots, the shell keeps its existing application-bundle discovery through its environment override, executable location and install directory, identified by `translations/en.json`. Library discovery checks the application bundle and build-tree `lib/assets` for both the font and metadata; missing library assets are an error.
 
+Plain single-line `Label` text with `TextEllipsize::Middle` uses a compact ellipsis run: remaining width stays outside the text instead of creating a gap next to the ellipsis. Pango still chooses grapheme boundaries and shapes the retained text. Start/end ellipsis, markup and multiline wrapping retain their existing layout.
+
+VirtualGridAdapter can optionally expose strictly increasing section starts beginning at item zero, a fixed header height and pooled noninteractive header nodes. Item indices remain contiguous and each section starts a new row; empty section lists retain the flat layout. VirtualGridLayout supplies the common row/index geometry for layout, hits, area selection, item bounds, keyboard verticalIndex and scroll restoration. Headers and unused cells in short rows are background. Decorations bind separately per visible section so selection artwork cannot cross headings. Signed firstVisibleOffset values retain a heading above the first file; aligned scrollToIndex accepts that signed offset. Minimal reveal includes the heading when it fits with the target row. Section header/decoration nodes are pooled for the viewport plus overscan, and adapter replacement retires them. Consumer-owned grouping, labels, identities and persistence stay outside the library.
+
 ### Comments
 
 Comments explain what the current code does and any non-obvious constraint a reader needs. Do not narrate history, rejected alternatives, or "why we don't do X"; git holds that. If a comment is longer than the code it describes, cut it down.
@@ -139,7 +143,9 @@ End-user documentation lives in [`docs/user/`](docs/user/) (MDX), with images un
 
 The documentation site is generated from these files by `tools/sync-docs.sh`, which copies `docs/user/**/*.mdx` into the docs site checkout and deletes pages that no longer exist here. Never edit the generated copies; the next sync overwrites them.
 
-The same script archives each `vX.Y.Z` release tag once, from the tag's own `docs/user/`, `docs/assets/`, and `docs/plugin-api.json`, under `/noctalia/<tag>/`, and writes the version list the site's switcher reads. It needs `jq` and a checkout with the release tags fetched. Archives are never rewritten afterwards; run it with `FORCE_SYNC=1` to rebuild them after changing the archiving itself.
+The same script archives each `vX.Y.Z` release tag, from the tag's own `docs/user/`, `docs/assets/`, and `docs/plugin-api.json`, under `/noctalia/<tag>/`, and writes the version list the site's switcher reads. It needs `jq` and a checkout with the release tags fetched. A release is archived once and not rewritten afterwards, unless its pages or plugin API metadata are missing from the docs site; run it with `FORCE_SYNC=1` to rebuild every archive after changing the archiving itself.
+
+New plugin API levels go into `docs/plugin-api.json` with `"noctaliaVersion": null`; do not fill in the version by hand. The sync stamps each null level with the first release tag whose ledger contains it, so tagging a release is enough.
 
 ### Vendored code
 
@@ -171,11 +177,45 @@ Write test checks with `TEST_CHECK` from `tests/test_check.h`, never `assert`. `
 
 Compare parsed floating-point values with an appropriate tolerance, not exact equality to a decimal literal. For double-precision fixtures near 1, use `std::abs(actual - expected) <= std::numeric_limits<double>::epsilon()`, as in the plugin manifest tests. This also accommodates excess precision on 32-bit x87 builds.
 
+## Releases and signing
+
+Release tags must be annotated OpenPGP-signed tags made by a maintainer listed in [MAINTAINERS.md](MAINTAINERS.md). The full primary fingerprint is the authority; a valid signing subkey bound to that primary key is accepted. A signed commit with a lightweight tag does not satisfy this requirement.
+
+After committing the release's `VERSION`, create and push its signed tag locally:
+
+```sh
+version=$(<VERSION)
+git tag -s "v$version" -m "Noctalia v$version"
+git verify-tag "v$version"
+git push origin "v$version"
+```
+
+The release workflow verifies the tag and its `VERSION` before starting the publication job. It reads the maintainer table, public keys, and verifier from the repository's default branch, independently of the tagged source. Merge signing-policy changes there before using them for a release. The archive is created from the verified commit, and publication checks that the remote tag object has not changed. The `gh release create --verify-tag` option only checks that the remote tag exists; the OpenPGP verification is a separate required job.
+
+Public keys live in `.github/release_keys/<lowercase-primary-fingerprint>.asc`, with exactly one armored public key for each row in `MAINTAINERS.md`. CI verifies their full primary fingerprints offline in an isolated keyring; it does not fetch keys from a keyserver, trust a GitHub badge, or use maintainers' private keys. Missing, invalid, expired, revoked, or unapproved tag signatures stop publication. The default branch and release workflow remain repository trust boundaries and should receive the same review as the maintainer policy.
+
+To add, rotate, or remove a signing key, update the maintainer table and corresponding public key files together. As required by `MAINTAINERS.md`, sign that change's commit with a key approved **before** the change, and have reviewers check that signature against the previous list. A newly added key cannot authorize its own addition. Current default-branch policy applies to release reruns too, so a removed key no longer authorizes publication of an older tag.
+
+Check the signing policy and a signed tag locally with GnuPG, Git, and Python 3 available:
+
+```sh
+python3 .github/workflows/scripts/verify_release_tag.py check-policy --policy .
+python3 .github/workflows/scripts/verify_release_tag.py verify \
+  --policy . --repository . --tag "v$(<VERSION)" \
+  --expected-commit "$(git rev-parse HEAD)"
+```
+
+The local `--policy` directory must be a checkout of the trusted policy, independently reviewed from the tag being checked. Verification uses a temporary keyring and leaves the maintainer's own keyring untouched.
+
+This workflow change enforces tag signatures only. It does not create OpenPGP signatures for the generated release archives; those artifacts remain subject to the signature requirements in `MAINTAINERS.md` and must not be described as maintainer-signed archives.
+
 ## Commit Messages
 
 Follow the Conventional Commits style used in the history: `type(scope): summary`, or `type: summary` when no scope helps. Use lowercase types such as `feat`, `fix`, `refactor`, `chore`, `test`, `i18n`, `ui`, or `config`, and a focused subsystem scope when useful, for example `refactor(bar): use widget option structs`. Keep the summary concise, imperative, and specific.
 
 Default to the summary line alone. Add a body only when it carries information a reader would otherwise miss: a non-obvious root cause, a constraint that forced the approach, a behavior change users will notice, or a `Fixes #N` reference. Do not restate the diff or list touched files.
+
+Commits are authored by the person who makes them, and that person is responsible for every line in them. Do not add credit trailers for tools (`Co-authored-by`, `Generated-by`, `Assisted-by`) or "Generated with" footers. Squash merges keep only the PR title and `Co-authored-by` lines, so CI checks those.
 
 ## Pull Request Template
 

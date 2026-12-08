@@ -6,11 +6,12 @@
 
 [accessibility]
 ui_scale              = 1.0
+font_scale            = 1.0
 high_contrast         = false
 
 [shell]
 corner_radius_scale   = 1.0          # 0 = square, 1 = default, 2 = extra rounded
-font_family           = "sans-serif"
+font_family           = ""           # empty = system font (GTK font-name), else sans-serif
 time_format           = "{:%H:%M}"  # default shell UI time format
 date_format           = "%A, %x"    # default shell UI date format
 offline_mode          = false        # block all outgoing HTTP when true
@@ -46,9 +47,6 @@ circular_avatar       = true         # launcher and Control Center avatars; fals
 
 [shell.screenshot]
 skip_annotate_on_copy_save = false  # Ctrl+C / Ctrl+S in the region overlay skip the annotation editor
-close_on_copy = true                # close the annotation editor after Copy or Ctrl+C succeeds
-close_on_save = true                # close the annotation editor after Save or Ctrl+S succeeds
-copy_on_close = false               # Closing the editor copies the annotated image first
 
 [shell.privacy]
 mic_filter_regex = ""                # microphone app names to ignore in privacy indicators and OSD
@@ -409,6 +407,7 @@ delete   = ["del"]
 # ── Bar ───────────────────────────────────────────────────────────────────────
 
 [bar.main]
+layer              = "top"          # top | overlay | auto; auto uses overlay for attached panels and their closing transition
 position           = "top"          # top | bottom | left | right
 thickness          = 34
 background_opacity = 1.0

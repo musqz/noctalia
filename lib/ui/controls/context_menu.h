@@ -33,6 +33,8 @@ struct ContextMenuControlEntry {
   // Optional leading visual (dropdown-style rows): a small color dot, or a palette swatch strip.
   std::optional<ColorSpec> indicatorColor = std::nullopt;
   ColorSwatchPreview swatchPreview{};
+  // Optional leading glyph name from the shared glyph font.
+  std::string glyph{}; // NOLINT(readability-redundant-member-init): lets designated initializers omit it.
   TextEllipsize ellipsize = TextEllipsize::End;
   // Literal display text, measured separately from the label. No shortcut is bound by the control.
   std::optional<std::string> shortcut = std::nullopt;
@@ -49,6 +51,9 @@ public:
   void setMaxVisible(std::size_t maxVisible);
   void setMenuWidth(float width);
   void setContentScale(float scale);
+  void setCompact(bool compact);
+  // Body-size labels and glyphs instead of the default caption size.
+  void setBodyText(bool bodyText);
   void setReserveToggleSpace(bool reserve);
   void setSubmenuDirection(ContextSubmenuDirection direction);
   // Defaults to retaining the last highlight, as existing shell menus do.
@@ -67,12 +72,14 @@ public:
   float rowBottom(std::size_t index) const noexcept;
 
   float preferredHeight() const;
-  static float
-  preferredHeight(const std::vector<ContextMenuControlEntry>& entries, std::size_t maxVisible, float scale = 1.0F);
+  static float preferredHeight(
+      const std::vector<ContextMenuControlEntry>& entries, std::size_t maxVisible, float scale = 1.0F,
+      bool compact = false
+  );
   // Width that fits the widest entry without elision (label + toggle/submenu slots + padding).
   static float preferredWidth(
       Renderer& renderer, const std::vector<ContextMenuControlEntry>& entries, float scale = 1.0F,
-      bool reserveToggleSpace = false
+      bool reserveToggleSpace = false, bool compact = false, bool bodyText = false
   );
 
 private:
@@ -98,6 +105,8 @@ private:
   ContextSubmenuDirection m_submenuDirection = ContextSubmenuDirection::Right;
   bool m_needsRebuild = true;
   bool m_reserveToggleSpace = false;
+  bool m_compact = false;
+  bool m_bodyText = false;
   bool m_clearHighlightOnLeave = false;
   std::function<void(const ContextMenuControlEntry&)> m_onActivate;
   std::function<void(const ContextMenuControlEntry&, float rowCenterY)> m_onSubmenuOpen;

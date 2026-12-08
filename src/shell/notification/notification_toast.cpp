@@ -2404,9 +2404,6 @@ void NotificationToast::ensureSurfaces() {
 
 void NotificationToast::destroySurfaces() {
   for (auto& inst : m_instances) {
-    if (inst->surface != nullptr) {
-      inst->surface->clearBlurRegion();
-    }
     inst->animations.cancelAll();
     inst->inputDispatcher.setSceneRoot(nullptr);
   }
@@ -2535,16 +2532,17 @@ void NotificationToast::updateInputRegion(Instance& inst) const {
     const int rw = std::max(1, static_cast<int>(std::ceil(card.cardNode->width())));
     const int rh = std::max(1, static_cast<int>(std::ceil(card.cardNode->height())));
     rects.push_back({rx, ry, rw, rh});
-    auto strips = Surface::tessellateRoundedRect(rx, ry, rw, rh, Style::scaledRadiusXl(notificationUiScale(m_config)));
+    // Input rounds outward; blur rounds each edge to the nearest pixel so it does not overshoot the drawn card.
+    const int bx = static_cast<int>(std::lround(card.cardNode->x()));
+    const int by = static_cast<int>(std::lround(card.cardNode->y()));
+    const int bw = std::max(1, static_cast<int>(std::lround(card.cardNode->x() + card.cardNode->width())) - bx);
+    const int bh = std::max(1, static_cast<int>(std::lround(card.cardNode->y() + card.cardNode->height())) - by);
+    auto strips = Surface::tessellateRoundedRect(bx, by, bw, bh, Style::scaledRadiusXl(notificationUiScale(m_config)));
     blurRects.insert(blurRects.end(), strips.begin(), strips.end());
   }
 
   inst.surface->setInputRegion(rects);
-  if (blurRects.empty()) {
-    inst.surface->clearBlurRegion();
-  } else {
-    inst.surface->setBlurRegion(blurRects);
-  }
+  inst.surface->setBlurRegion(blurRects);
 }
 
 float NotificationToast::cardReveal(const Instance::CardState& cs, float cardHeight) const {
@@ -2643,6 +2641,7 @@ InputArea* NotificationToast::buildCard(
   });
 
   bool iconAssigned = false;
+  Image* fileIcon = nullptr;
   if (entry.icon.has_value()) {
     const std::string& rawIcon = *entry.icon;
     if (rawIcon.size() > kNoctaliaGlyphIconPrefix.size()
@@ -2722,8 +2721,9 @@ InputArea* NotificationToast::buildCard(
               m_config->config().shell, entry.iconIsAppIcon && m_config->config().notification.colorizeIcons
           ));
         }
-        if (appIcon->setSourceFile(renderer, iconPath, static_cast<int>(std::round(iconSize)))) {
-          iconSlot->addChild(std::move(appIcon));
+        appIcon->setSourceFile(renderer, iconPath, {.targetSize = static_cast<int>(std::round(iconSize))});
+        if (appIcon->loadState() != ImageLoadState::Failed) {
+          fileIcon = static_cast<Image*>(iconSlot->addChild(std::move(appIcon)));
           iconAssigned = true;
         } else {
           kLog.warn("notification toast: failed to load icon image for #{} from '{}'", entry.notificationId, iconPath);
@@ -2732,20 +2732,35 @@ InputArea* NotificationToast::buildCard(
     }
   }
 
-  if (!iconAssigned) {
-    iconSlot->addChild(
-        ui::glyph({
-            .glyph = "bell",
-            .glyphSize = iconGlyphSize,
-            .color = colorSpecFromRole(ColorRole::OnSurfaceVariant),
-            .configure = [iconSize, &renderer](Glyph& glyph) {
-              glyph.measure(renderer);
-              glyph.setPosition(
-                  std::round((iconSize - glyph.width()) * 0.5F), std::round((iconSize - glyph.height()) * 0.5F)
-              );
-            },
-        })
-    );
+  // The bell stays hidden behind a loading file icon and only appears if its decode fails.
+  auto* fallbackGlyph = static_cast<Glyph*>(iconSlot->addChild(
+      ui::glyph({
+          .glyph = "bell",
+          .glyphSize = iconGlyphSize,
+          .color = colorSpecFromRole(ColorRole::OnSurfaceVariant),
+          .visible = !iconAssigned,
+          .configure = [iconSize, &renderer](Glyph& glyph) {
+            glyph.measure(renderer);
+            glyph.setPosition(
+                std::round((iconSize - glyph.width()) * 0.5F), std::round((iconSize - glyph.height()) * 0.5F)
+            );
+          },
+      })
+  ));
+  if (fileIcon != nullptr) {
+    fileIcon->setAsyncReadyCallback([fileIcon, fallbackGlyph, notificationId = entry.notificationId,
+                                     instance = &outputInstance] {
+      if (fileIcon->loadState() == ImageLoadState::Failed) {
+        kLog.warn(
+            "notification toast: failed to load icon image for #{} from '{}'", notificationId, fileIcon->sourcePath()
+        );
+        fileIcon->setVisible(false);
+        fallbackGlyph->setVisible(true);
+      }
+      if (instance->surface != nullptr) {
+        instance->surface->requestRedraw();
+      }
+    });
   }
 
   contentRow->addChild(std::move(iconSlot));
@@ -2892,7 +2907,8 @@ InputArea* NotificationToast::buildCard(
           .minWidth = kInlineReplySendButtonSize * scale,
           .minHeight = kInlineReplySendButtonSize * scale,
           .padding = Style::spaceXs * scale,
-          .radius = Style::scaledRadiusMd(scale),
+          .styleRadius = Style::radiusMd,
+          .styleRadiusScale = scale,
           .onClick = [this, id = entry.notificationId, sourceSurface] { submitInlineReply(id, {}, sourceSurface); },
           .onEnter = [this, notificationId = entry.notificationId] { beginPopupHover(notificationId); },
           .onLeave = [this, notificationId = entry.notificationId,
@@ -2967,8 +2983,7 @@ InputArea* NotificationToast::buildCard(
           .width = cardW,
           .height = cardHeight,
           .configure = [scale, bgAlpha, borderWidth, borderColor](Box& box) {
-            box.setCardStyle();
-            box.setRadius(Style::scaledRadiusXl(scale));
+            box.setCardStyle(scale);
             box.setFill(colorSpecFromRole(ColorRole::Surface, bgAlpha));
             box.setBorder(borderColor, borderWidth);
           },
